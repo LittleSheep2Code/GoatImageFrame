@@ -57,6 +57,7 @@ import com.loohp.imageframe.utils.MCVersion;
 import com.loohp.imageframe.utils.MapUtils;
 import com.loohp.imageframe.utils.MathUtils;
 import com.loohp.imageframe.utils.PlayerUtils;
+import com.loohp.imageframe.utils.SolarNetworkUtils;
 import com.loohp.platformscheduler.Scheduler;
 import java.io.IOException;
 import java.net.URLConnection;
@@ -224,7 +225,8 @@ public class Commands implements CommandExecutor, TabCompleter {
                                     sendMessage(sender, translatable(DUPLICATE_MAP_NAME).color(NamedTextColor.RED));
                                     return true;
                                 }
-                                if (!ImageFrame.isURLAllowed(args[2])) {
+                                String resolvedUrl = SolarNetworkUtils.resolveImageUrl(args[2]);
+                                if (!ImageFrame.isURLAllowed(resolvedUrl)) {
                                     sendMessage(sender, translatable(URL_RESTRICTED).color(NamedTextColor.RED));
                                     return true;
                                 }
@@ -241,7 +243,7 @@ public class Commands implements CommandExecutor, TabCompleter {
                                     ImageMapCreationTask<ImageMap> creationTask = null;
                                     String url = "Pending...";
                                     try {
-                                        url = args[2];
+                                        url = resolvedUrl;
                                         if (ImageFrame.imageUploadManager.isOperational() && url.equalsIgnoreCase("upload")) {
                                             UUID user = isConsole ? ImageMap.CONSOLE_CREATOR : player.getUniqueId();
                                             String playerName = isConsole ? ImageMap.CONSOLE_CREATOR_NAME : player.getName();
@@ -250,11 +252,12 @@ public class Commands implements CommandExecutor, TabCompleter {
                                             Scheduler.runTaskLaterAsynchronously(ImageFrame.plugin, () -> sendMessage(sender, translatable(UPLOAD_LINK, Component.text(uploadUrl).color(NamedTextColor.YELLOW).clickEvent(ClickEvent.openUrl(uploadUrl))).color(NamedTextColor.GREEN)), 2);
                                             url = pendingUpload.getFileBlocking().toURI().toURL().toString();
                                         }
-                                        if (HTTPRequestUtils.getContentSize(url) > ImageFrame.maxImageFileSize) {
+                                        HTTPRequestUtils.ContentInfo contentInfo = HTTPRequestUtils.getContentInfo(url);
+                                        if (contentInfo.getLength() > ImageFrame.maxImageFileSize) {
                                             sendMessage(sender, translatable(IMAGE_OVER_MAX_FILE_SIZE, ImageFrame.maxImageFileSize).color(NamedTextColor.RED));
                                             throw new IOException("Image over max file size");
                                         }
-                                        String imageType = HTTPRequestUtils.getContentType(url);
+                                        String imageType = contentInfo.getContentType();
                                         if (imageType == null) {
                                             imageType = URLConnection.guessContentTypeFromName(url);
                                         }
@@ -397,7 +400,7 @@ public class Commands implements CommandExecutor, TabCompleter {
                                     Scheduler.runTaskAsynchronously(ImageFrame.plugin, () -> {
                                         ImageMapCreationTask<ImageMap> creationTask = null;
                                         try {
-                                            String url = args[2];
+                                            String url = SolarNetworkUtils.resolveImageUrl(args[2]);
                                             if (ImageFrame.imageUploadManager.isOperational() && url.equalsIgnoreCase("upload")) {
                                                 PendingUpload pendingUpload = ImageFrame.imageUploadManager.newPendingUpload(player.getUniqueId(), player.getName(), name, width, height);
                                                 String uploadUrl = pendingUpload.getUrl(ImageFrame.uploadServiceDisplayURL);
@@ -807,6 +810,9 @@ public class Commands implements CommandExecutor, TabCompleter {
                                 url = args[2];
                             }
                         }
+                    }
+                    if (url != null) {
+                        url = SolarNetworkUtils.resolveImageUrl(url);
                     }
                     if (imageMap == null) {
                         if (!(sender instanceof Player)) {

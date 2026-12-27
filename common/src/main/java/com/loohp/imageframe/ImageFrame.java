@@ -56,6 +56,7 @@ import com.loohp.imageframe.utils.ChatColorUtils;
 import com.loohp.imageframe.utils.KeyUtils;
 import com.loohp.imageframe.utils.MCVersion;
 import com.loohp.imageframe.utils.ModernEventsUtils;
+import com.loohp.imageframe.utils.SolarNetworkUtils;
 import com.loohp.platformscheduler.ScheduledTask;
 import com.loohp.platformscheduler.Scheduler;
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
@@ -128,6 +129,8 @@ public class ImageFrame extends JavaPlugin {
 
     public static boolean combinedByDefault;
 
+    public static String solarNetworkBaseUrl;
+
     public static boolean uploadServiceEnabled;
     public static String uploadServiceDisplayURL;
     public static String uploadServiceServerAddress;
@@ -159,6 +162,7 @@ public class ImageFrame extends JavaPlugin {
         if (!restrictImageUrlEnabled) {
             return true;
         }
+        link = SolarNetworkUtils.resolveImageUrl(link);
         if ("upload".equals(link) || imageUploadManager.wasUploaded(link)) {
             return true;
         }
@@ -388,6 +392,9 @@ public class ImageFrame extends JavaPlugin {
         tryDeleteBlankMapFiles = config.getConfiguration().getBoolean("Settings.TryDeleteBlankMapFiles");
 
         combinedByDefault = config.getConfiguration().getBoolean("Settings.CombinedByDefault");
+
+        String configuredSolarBaseUrl = config.getConfiguration().getString("SolarNetwork.BaseUrl");
+        solarNetworkBaseUrl = configuredSolarBaseUrl == null ? SolarNetworkUtils.DEFAULT_BASE_URL : configuredSolarBaseUrl;
 
         uploadServiceEnabled = config.getConfiguration().getBoolean("UploadService.Enabled");
         uploadServiceDisplayURL = config.getConfiguration().getString("UploadService.DisplayURL");

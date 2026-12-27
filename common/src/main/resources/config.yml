@@ -25,6 +25,7 @@ Settings:
       - "http://media.discordapp.net"
       - "https://textures.minecraft.net"
       - "http://textures.minecraft.net"
+      - "https://api.solian.app"
   #If the image is larger than the defined size, it won't be downloaded for preview
   #(In Bytes)
   MaxImageFileSize: 52428800
@@ -70,6 +71,16 @@ Settings:
   #Set this to false if your system's file IO is slow
   TryDeleteBlankMapFiles: false
   CombinedByDefault: false
+
+#Solar Network (DysonFS) integration
+#Users can pass a Solar Network file ID (ULID or legacy 32-character ID) or a "solian://files/<id>" link in place of an image URL
+#Full URLs continue to work as before
+SolarNetwork:
+  #Base URL of the Solar Network drive service, including the gateway prefix
+  #A bare file ID is resolved to <BaseUrl>/files/<file id>
+  #For example, "https://api.solian.app/drive" resolves file id ABC... to "https://api.solian.app/drive/files/ABC..."
+  #Set to an empty string to disable
+  BaseUrl: "https://api.solian.app/drive"
 
 #ImageFrame's convenient upload system where you can upload directly through an embedded web server
 UploadService:

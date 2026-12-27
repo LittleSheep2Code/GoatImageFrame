@@ -38,6 +38,7 @@ public class HTTPRequestUtils {
     private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 
     public static URLConnection openConnection(String link) throws IOException {
+        link = SolarNetworkUtils.resolveImageUrl(link);
         URLConnection connection = new URL(link).openConnection();
         connection.setUseCaches(false);
         connection.setDefaultUseCaches(false);
@@ -72,28 +73,65 @@ public class HTTPRequestUtils {
         }
     }
 
-    public static long getContentSize(String link) {
+    public static ContentInfo getContentInfo(String link) {
         try {
             URLConnection connection = openConnection(link);
             if (connection instanceof HttpURLConnection) {
-                ((HttpURLConnection) connection).setRequestMethod("HEAD");
+                HttpURLConnection httpConnection = (HttpURLConnection) connection;
+                httpConnection.setRequestMethod("HEAD");
+                int responseCode = httpConnection.getResponseCode();
+                if (responseCode >= 200 && responseCode < 300) {
+                    return new ContentInfo(httpConnection.getContentLengthLong(), httpConnection.getContentType());
+                }
+                httpConnection.disconnect();
+                // Some servers (including Solar Network's public file endpoint)
+                // do not answer HEAD or reply with a redirect, so fall back to a
+                // GET whose headers are read from the final response.
+                URLConnection getConnection = openConnection(link);
+                try {
+                    try (InputStream inputStream = getConnection.getInputStream()) {
+                        return new ContentInfo(getConnection.getContentLengthLong(), getConnection.getContentType());
+                    }
+                } finally {
+                    if (getConnection instanceof HttpURLConnection) {
+                        ((HttpURLConnection) getConnection).disconnect();
+                    }
+                }
             }
-            return connection.getContentLengthLong();
+            return new ContentInfo(connection.getContentLengthLong(), connection.getContentType());
         } catch (IOException e) {
-            return -1;
+            return ContentInfo.EMPTY;
         }
     }
 
+    public static long getContentSize(String link) {
+        return getContentInfo(link).getLength();
+    }
+
     public static String getContentType(String link) {
-        try {
-            URLConnection connection = openConnection(link);
-            if (connection instanceof HttpURLConnection) {
-                ((HttpURLConnection) connection).setRequestMethod("HEAD");
-            }
-            return connection.getContentType();
-        } catch (IOException e) {
-            return "";
+        return getContentInfo(link).getContentType();
+    }
+
+    public static class ContentInfo {
+
+        private static final ContentInfo EMPTY = new ContentInfo(-1, "");
+
+        private final long length;
+        private final String contentType;
+
+        public ContentInfo(long length, String contentType) {
+            this.length = length;
+            this.contentType = contentType;
         }
+
+        public long getLength() {
+            return length;
+        }
+
+        public String getContentType() {
+            return contentType;
+        }
+
     }
 
 }

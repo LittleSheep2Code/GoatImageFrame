@@ -31,6 +31,7 @@ import org.jsoup.nodes.Element;
 public class ImageResolver {
 
     public static InputStream getResolvedImageInputStream(String link) throws IOException {
+        link = SolarNetworkUtils.resolveImageUrl(link);
         URLConnection connection = HTTPRequestUtils.openConnection(link);
         String contentType = connection.getContentType();
 
